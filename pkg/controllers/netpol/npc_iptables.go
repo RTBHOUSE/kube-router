@@ -77,6 +77,9 @@ func (npc *NetworkPolicyControllerIptables) Run(
 				klog.Info("Shutting down network policies full sync goroutine")
 				return
 			case <-fullSyncRequest:
+				if !npc.waitSyncDelay(stopCh) {
+					continue
+				}
 				klog.V(3).Info("Received request for a full sync, processing")
 				// fullPolicySync() is a blocking request here
 				err := metrics.RunObservedSync(healthChan, healthcheck.NetworkPolicyController, npc.fullPolicySync)

@@ -60,6 +60,7 @@ type KubeRouterConfig struct {
 	HelpRequested                  bool
 	HostnameOverride               string
 	InjectedRoutesSyncPeriod       time.Duration
+	IPTablesSyncDelay              time.Duration
 	IPTablesSyncPeriod             time.Duration
 	IpvsGracefulPeriod             time.Duration
 	IpvsGracefulTermination        bool
@@ -204,6 +205,8 @@ func (s *KubeRouterConfig) AddFlags(fs *pflag.FlagSet) {
 			"automatically.")
 	fs.DurationVar(&s.InjectedRoutesSyncPeriod, "injected-routes-sync-period", s.InjectedRoutesSyncPeriod,
 		"The delay between route table synchronizations  (e.g. '5s', '1m', '2h22m'). Must be greater than 0.")
+	fs.DurationVar(&s.IPTablesSyncDelay, "iptables-sync-delay", s.IPTablesSyncDelay,
+		"The delay before a network policy sync, to batch changes (e.g. '500ms', '5s'). Disabled if not set.")
 	fs.DurationVar(&s.IPTablesSyncPeriod, "iptables-sync-period", s.IPTablesSyncPeriod,
 		"The delay between iptables rule synchronizations (e.g. '5s', '1m'). Must be greater than 0.")
 	fs.DurationVar(&s.IpvsGracefulPeriod, "ipvs-graceful-period", s.IpvsGracefulPeriod,

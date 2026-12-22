@@ -94,6 +94,7 @@ type NetworkPolicyControllerBase struct {
 
 	mu                  sync.Mutex
 	syncPeriod          time.Duration
+	syncDelay           time.Duration
 	MetricsEnabled      bool
 	fullSyncRequestChan chan struct{}
 	ipsetMutex          *sync.Mutex
@@ -194,6 +195,25 @@ func (npc *NetworkPolicyControllerBase) RequestFullSync() {
 	}
 }
 
+func (npc *NetworkPolicyControllerBase) waitSyncDelay(stopCh <-chan struct{}) bool {
+	if npc.syncDelay <= 0 {
+		return true
+	}
+	t := time.NewTimer(npc.syncDelay)
+	defer t.Stop()
+	select {
+	case <-stopCh:
+		return false
+	case <-t.C:
+	}
+	// Drop the request queued during the wait, the sync that follows already includes its changes
+	select {
+	case <-npc.fullSyncRequestChan:
+	default:
+	}
+	return true
+}
+
 // NewNetworkPolicyController returns new NetworkPolicyController object
 func NewNetworkPolicyController(clientset kubernetes.Interface,
 	config *options.KubeRouterConfig, informers Informers,
@@ -233,6 +253,7 @@ func NewNetworkPolicyController(clientset kubernetes.Interface,
 	}
 
 	npcBase.syncPeriod = config.IPTablesSyncPeriod
+	npcBase.syncDelay = config.IPTablesSyncDelay
 
 	node, err := utils.GetNodeObject(clientset, config.HostnameOverride)
 	if err != nil {
